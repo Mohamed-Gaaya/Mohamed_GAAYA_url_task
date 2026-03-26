@@ -34,36 +34,53 @@ function isValidURL(url) {
   }
 }
 
-async function handleCheck() {
-  const input = document.getElementById('urlInput');
+
+let currentPendingURL = "";
+
+async function performServerCheck(url) {
   const resultDisplay = document.getElementById('resultDisplay');
-  const url = input.value.trim();
-
-  if (!url) {
-    resultDisplay.textContent = 'Please enter a URL';
-    return;
-  }
-
-  if (!isValidURL(url)) {
-    resultDisplay.textContent = 'Invalid URL format';
-    return;
-  }
-
-  resultDisplay.textContent = 'Checking...';
-
+  currentPendingURL = url;
+  resultDisplay.textContent = 'Checking server...';
   const result = await fetchURLType(url);
 
-  resultDisplay.textContent = result.exists
-    ? `URL exists and it is a ${result.type}`
-    : 'URL does not exist';
+
+  if (url === currentPendingURL) {
+    resultDisplay.textContent = result.exists
+      ? `URL exists and it is a ${result.type}`
+      : 'URL does not exist';
+  }
 }
 
+const debouncedServerCheck = debounce(performServerCheck, 500);
+
 document.addEventListener('DOMContentLoaded', () => {
-  const button = document.getElementById('checkButton');
   const input = document.getElementById('urlInput');
+  const resultDisplay = document.getElementById('resultDisplay');
+  const button = document.getElementById('checkButton');
 
-  const debouncedCheck = debounce(handleCheck, 500);
+  const runLogic = (immediate = false) => {
+    const url = input.value.trim();
 
-  input.addEventListener('input', debouncedCheck);
-  button.addEventListener('click', handleCheck);
+
+    if (!url) {
+      resultDisplay.textContent = 'Please enter a URL';
+      return;
+    }
+
+    if (!isValidURL(url)) {
+      resultDisplay.textContent = 'Invalid URL format';
+      return;
+    }
+
+    resultDisplay.textContent = 'Valid format, waiting to check server...';
+    
+    if (immediate) {
+      performServerCheck(url);
+    } else {
+      debouncedServerCheck(url);
+    }
+  };
+
+  input.addEventListener('input', () => runLogic(false));
+  button.addEventListener('click', () => runLogic(true));
 });
